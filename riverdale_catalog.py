@@ -5,6 +5,7 @@ PROJECT_NAME = "Riverdale"
 SPACES = [
     {"id": "dom-archie", "name": "Dom Archie", "rooms": ["izba Archie", "obývačka", "kuchyňa", "jedáleň", "vstupná zóna", "schodisko"]},
     {"id": "dom-betty", "name": "Dom Betty", "rooms": ["spálňa / izba", "obývačka", "kuchyňa", "jedáleň", "vstupná zóna", "schodisko"]},
+    {"id": "dom-veronika", "name": "Dom Veronika", "rooms": ["obývačka", "kuchyňa", "jedáleň", "spálňa / izba", "vstupná zóna", "schodisko"]},
     {"id": "vila-cheryl", "name": "Vila Cheryl", "rooms": ["salón", "jedáleň", "vstupná hala", "schodisko", "odpočinková zóna"]},
     {"id": "garzonka", "name": "Garzónka", "rooms": ["obývacia a spacia zóna", "kuchynská zóna", "vstup"]},
     {"id": "izba-veronika", "name": "Izba Veronika", "rooms": ["hlavná izba", "kúpeľňová alebo servisná zóna"]},
