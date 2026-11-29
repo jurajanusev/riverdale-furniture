@@ -66,12 +66,14 @@ def merge_database(data, target, apply=False):
                     duplicates += 1
                 else:
                     row = dict(row)
-                    if row['internal_id'] in ids:
-                        while 'RIV-ITEM-%04d' % next_number in ids:
-                            next_number += 1
-                        row['internal_id'] = 'RIV-ITEM-%04d' % next_number
+                    while 'RIV-ITEM-%04d' % next_number in ids:
                         next_number += 1
+                    allocated = 'RIV-ITEM-%04d' % next_number
+                    if row['internal_id'] != allocated:
                         renumbered += 1
+                    row['id'] = next_number
+                    row['internal_id'] = allocated
+                    next_number += 1
                     candidates.append(row)
                     ids[row['internal_id']] = product_identity
                     identities.add(product_identity)
@@ -90,7 +92,7 @@ def merge_database(data, target, apply=False):
                 snapshot.close()
             (folder / (digest + '-source.sqlite3')).write_bytes(data)
             columns = [r[1] for r in cloud.execute('PRAGMA table_info(products)')
-                       if r[1] != 'id' and r[1] in rows[0].keys()] if rows else []
+                       if r[1] in rows[0].keys()] if rows else []
             statement = ('INSERT INTO products (' + ','.join(map(quoted, columns)) + ') '
                          'VALUES (' + ','.join('?' for _ in columns) + ')')
             preserved = {t: cloud.execute('SELECT count(*) FROM ' + t).fetchone()[0]
