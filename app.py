@@ -182,7 +182,7 @@ def create_app(test_config=None):
             return None
         public_endpoint = request.endpoint in {
             "login", "healthcheck", "static", "uploaded_image", "collector_import",
-            "extension_search_plan", "extension_catalog", "extension_add_product",
+            "extension_search_plan", "extension_catalog", "extension_add_product", "runtime_migration",
         }
         public_path = request.path.startswith("/architect/")
         if public_endpoint or public_path:
@@ -765,6 +765,8 @@ def create_app(test_config=None):
             return export_csv(products, canva=kind == "canva")
         return jsonify(error="Neznámy formát exportu."), 404
 
+    from cloud_transfer import register_transfer
+    register_transfer(app)
     return app
 
 
