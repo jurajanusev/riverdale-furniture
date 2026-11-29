@@ -45,7 +45,7 @@ class TransferTests(unittest.TestCase):
             c.close()
             self.assertTrue(list((root / 'migration-backups').glob('*-cloud-before.sqlite3')))
 
-    def test_identity_conflict_does_not_apply(self):
+    def test_independent_local_numbers_are_reassigned_without_cloud_changes(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             for name, url in [('cloud', 'one'), ('source', 'different')]:
@@ -54,8 +54,13 @@ class TransferTests(unittest.TestCase):
                 c.execute('INSERT INTO products VALUES (1,?,?)', ('same', url))
                 c.commit(); c.close()
             result = merge_database((root / 'source.db').read_bytes(), root / 'cloud.db', True)
-            self.assertEqual(result['identity_conflicts'], 1)
-            self.assertFalse(result['applied'])
+            self.assertEqual(result['identity_conflicts'], 0)
+            self.assertEqual(result['renumbered'], 1)
+            self.assertTrue(result['applied'])
+            c = sqlite3.connect(root / 'cloud.db')
+            self.assertEqual(c.execute('SELECT product_url FROM products WHERE internal_id=?', ('same',)).fetchone()[0], 'one')
+            self.assertEqual(c.execute('SELECT count(DISTINCT internal_id) FROM products').fetchone()[0], 2)
+            c.close()
 
 
 if __name__ == '__main__':

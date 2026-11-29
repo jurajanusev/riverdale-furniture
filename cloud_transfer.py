@@ -48,27 +48,37 @@ def merge_database(data, target, apply=False):
         try:
             if apply:
                 cloud.execute('BEGIN IMMEDIATE')
-            existing = cloud.execute('SELECT internal_id, product_url FROM products').fetchall()
-            ids = {r['internal_id']: r['product_url'] for r in existing}
-            urls = {r['product_url'] for r in existing}
+            existing = cloud.execute('SELECT * FROM products').fetchall()
+            def identity(row):
+                return tuple(row[k] if k in row.keys() else ''
+                             for k in ('product_url', 'space_id', 'room', 'item_type'))
+            ids = {r['internal_id']: identity(r) for r in existing}
+            identities = {identity(r) for r in existing}
             candidates, conflicts, matched, duplicates = [], 0, 0, 0
-            original_ids, original_urls = set(ids), set(urls)
+            original_identities = set(identities)
+            renumbered = 0
+            next_number = cloud.execute('SELECT COALESCE(MAX(id),0)+1 FROM products').fetchone()[0]
             for row in rows:
-                identity, url = row['internal_id'], row['product_url']
-                if identity in ids and ids[identity] != url:
-                    conflicts += 1
-                elif identity in original_ids or url in original_urls:
+                product_identity = identity(row)
+                if product_identity in original_identities:
                     matched += 1
-                elif identity in ids or url in urls:
+                elif product_identity in identities:
                     duplicates += 1
                 else:
+                    row = dict(row)
+                    if row['internal_id'] in ids:
+                        while 'RIV-ITEM-%04d' % next_number in ids:
+                            next_number += 1
+                        row['internal_id'] = 'RIV-ITEM-%04d' % next_number
+                        next_number += 1
+                        renumbered += 1
                     candidates.append(row)
-                    ids[identity] = url
-                    urls.add(url)
+                    ids[row['internal_id']] = product_identity
+                    identities.add(product_identity)
             result = {'source_sha256': digest, 'source_products': len(rows),
                       'cloud_products_before': len(existing), 'to_add': len(candidates),
                       'preserved_cloud_matches': matched, 'source_duplicates': duplicates,
-                      'identity_conflicts': conflicts, 'applied': False}
+                      'identity_conflicts': conflicts, 'renumbered': renumbered, 'applied': False}
             if not apply or conflicts:
                 return result
             backup_path = folder / (digest + '-cloud-before.sqlite3')
